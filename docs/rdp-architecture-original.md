@@ -273,3 +273,7 @@ systemctl restart freerdp-proxy
 - [ ] credengine 服务仍在（不再被门使用）——可停（systemctl disable --now credengine）保留代码。
 - [ ] 建议用户改 MS 密码并同步两处（§5.3）；密码曾在聊天中明文出现。
 - [ ] `rdp-gate/dev/` 里敏感文件（证书私钥/config 副本）勿外传，考虑移到受限目录或清理。
+
+## 注（公开版）
+
+本文是从原运维文档整理并脱敏后的公开版：原始主机名、IP、账号与域名已替换为保留示例（`203.0.113.x` / `192.0.2.x` / `rdp.example.com` / `user@example.com`）。文中的内部路径、端口与历史时点仅作复现参考；请按 `docs/deployment.md` 使用自己的主机与端口。

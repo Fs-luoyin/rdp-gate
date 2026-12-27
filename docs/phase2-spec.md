@@ -115,3 +115,7 @@ mstsc ──TLS#1──→ VPS门(3389) ──TLS#2──→ PC真RDP(经frps 12
   - winpr/libwinpr/sspi/NTLM/ntlm_av_pairs.c：AV 对
 - MS-NLMP/MS-CSSP 规范要点已内联上文。
 - 一期代码：VPS /opt/rdp-gate/gate.py（本地镜像 rdp-gate/dev/gate.py）
+
+## 注（公开版）
+
+本文是早期规格的历史整理版，已脱敏；最终以透传架构（gate 按 NTLM TYPE1 分流 → FreeRDP proxy + SAM）为准，见 `docs/rdp-architecture-original.md`。
