@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """RDP Account Gate v2 - learning mode + whitelist CredSSP client + splice.
 
 v1 behavior (learning mode, non-whitelist) is preserved byte-for-byte:
@@ -96,6 +96,8 @@ def validate_config(cfg):
     cfg["upstream"] = "%s:%d" % (host, up_port)
     if cfg.get("mode", "learning") not in ("learning", "enforce"):
         raise ValueError("mode must be 'learning' or 'enforce'")
+    if cfg.get("route", "direct") not in ("direct", "reencode"):
+        raise ValueError("route must be 'direct' (transparent passthrough) or 'reencode' (FreeRDP proxy decode/re-encode)")
     return cfg
 
 
@@ -1121,7 +1123,14 @@ async def handle_relay(reader, writer, cfg, src, t1_bytes):
         uw.write(t1_bytes)
         await uw.drain()
         log("relay_t1", src_ip=src, result="forwarded", t1_len=len(t1_bytes))
-        log("splice", src_ip=src, result="ok", mode="passthrough")
+        route = "reencode" if cfg.get("route", "direct") == "reencode" else "passthrough"
+        log("splice", src_ip=src, result="ok", mode=route, route=route)
+        if route == "reencode":
+            # The gate transport stays byte-transparent; the requested graphics
+            # route is selected on the backend FreeRDP proxy (GFX/channel
+            # passthrough disabled -> proxy decodes and re-encodes RDPGFX).
+            log("route_requested", src_ip=src, route="reencode",
+                proxy_hint="disable GFX/channel passthrough on the FreeRDP proxy")
         await splice(reader, writer, ur, uw, src)
     except EngineError as e:
         log("engine_fail", src_ip=src, verdict="fail_engine",
@@ -1311,6 +1320,7 @@ async def main(config_path=None, listen_port=None):
         LOG_PATH = cfg["log_path"]
     server = await asyncio.start_server(handle, "0.0.0.0", port)
     log("listening", listen_port=port, mode=cfg.get("mode"),
+        route=cfg.get("route", "direct"),
         whitelist=len(cfg.get("whitelist", [])),
         engine_url=cfg.get("engine_url", ""),
         pubkey_hash_mode=cfg.get("pubkey_hash_mode", "spki"))

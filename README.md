@@ -103,8 +103,26 @@ python3 -m py_compile src/gate.py admin/server.py admin/stats.py
 cd tests && python3 test_gate_v2.py        # 需要 tests/ 下的测试证书（本地生成的假证）
 ```
 
+## 核心算法与两条转发路线
+
+- **NTLM TYPE1 指纹**：门从第一个 NTLM TYPE1 检查 `NEGOTIATE_VERSION` 标志（`0x02000000`）。
+  - 无 version 标志（常见 32 字节裸 TYPE1）→ 扫描器诱捕/学习模式 `reject`，不连后端。
+  - 带 version 标志（实测有 36 字节、40 字节 TYPE1，典型 mstsc/Windows App 为 40 字节）→ 真实客户端，转发到 `upstream`。
+  - 判据按标志位，不把长度当唯一硬判据。
+- **两条路线可配**（`config.json` 的 `route`）：
+  - `direct`（默认）：FreeRDP proxy 开 GFX + `Microsoft::Windows::RDS::Graphics` passthrough，图形不解码不重编码，低延迟。
+  - `reencode`：后端 proxy 关闭 GFX passthrough，由 FreeRDP 解码后重新编码再发给客户端；兼容性更稳，CPU 更高。
+- 详见 [docs/algorithm-and-routes.md](docs/algorithm-and-routes.md)。
+
+## FreeRDP 依赖与许可
+
+- FreeRDP 是 **Apache License 2.0**（不是 MIT）；本项目是 MIT，两者兼容。
+- 推荐作为**独立外部依赖**安装（官方 GitHub release / `3.35.0` tag），安装脚本获取并保留其 LICENSE/NOTICE；不要把 FreeRDP 源码直接混入本仓库的 MIT 代码。
+- 若制作一体安装包，须同时带上 FreeRDP 许可证、版本与源码获取说明。
+
 ## 文档
 
+- [docs/algorithm-and-routes.md](docs/algorithm-and-routes.md) — 算法、TYPE1 指纹、direct/reencode 两条路线
 - [docs/deployment.md](docs/deployment.md) — 部署、端口、systemd、回滚
 - [docs/rdp-architecture-original.md](docs/rdp-architecture-original.md) — 原始最终架构笔记（已脱敏；含内部主机路径，按需参考）
 - [docs/illustrated-guide.md](docs/illustrated-guide.md) — 图解版原理

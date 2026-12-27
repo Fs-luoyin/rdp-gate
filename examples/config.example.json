@@ -1,10 +1,13 @@
-{
-  "listen_port": 3389,
-  "upstream": "127.0.0.1:13390",
-  "whitelist": ["user@example.com"],
-  "mode": "learning",
-  "engine_url": "https://127.0.0.1:10809",
-  "engine_token": "REPLACE_WITH_RANDOM_TOKEN",
-  "pubkey_hash_mode": "raw",
-  "spn_host": "rdp.example.com"
+﻿{
+    "listen_port":  3389,
+    "upstream":  "127.0.0.1:13390",
+    "whitelist":  [
+                      "user@example.com"
+                  ],
+    "mode":  "learning",
+    "engine_url":  "https://127.0.0.1:10809",
+    "engine_token":  "REPLACE_WITH_RANDOM_TOKEN",
+    "pubkey_hash_mode":  "raw",
+    "spn_host":  "rdp.example.com",
+    "route":  "direct"
 }

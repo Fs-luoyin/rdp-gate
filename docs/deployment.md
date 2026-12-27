@@ -26,10 +26,16 @@ client -> public-ip:3389 (gate.py)
 ## Configuration
 
 1. Copy `examples/config.example.json` to `config.json` on the gate host.
-2. Set `listen_port`, `upstream`, `whitelist`, `spn_host`, and engine fields as needed.
+2. Set `listen_port`, `upstream`, `whitelist`, `spn_host`, `route` (`direct` or `reencode`) and engine fields as needed.
 3. Copy `deploy/rdp-gate.service` to `/etc/systemd/system/rdp-gate.service`; adjust paths and user.
 4. `systemctl daemon-reload && systemctl enable --now rdp-gate`.
 5. Check `journalctl -u rdp-gate -f` and `/var/log/rdp-gate.log`.
+
+### Route selection (`direct` vs `reencode`)
+
+- `route=direct`: backend FreeRDP proxy must run `GFX=true` and include `Microsoft::Windows::RDS::Graphics` in `[Channels] Passthrough=...` (the reference deployment config).
+- `route=reencode`: set `GFX=false` or remove the Graphics passthrough entry on the FreeRDP proxy, then restart `freerdp-proxy`; gate logs `route_requested` and `mode=reencode`. The gate transport itself remains byte-transparent.
+- Changing routes affects currently connected RDP sessions; reconnect after the proxy restart. Keep a backup of `config.ini` and roll back by restoring it and restarting `freerdp-proxy`.
 
 ### Port changes
 
