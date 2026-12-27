@@ -85,20 +85,38 @@ def validate_config(cfg):
     if isinstance(port, bool) or not isinstance(port, int) or not 1 <= port <= 65535:
         raise ValueError("listen_port must be an integer between 1 and 65535")
     cfg["listen_port"] = port
-    upstream = str(cfg.get("upstream", "127.0.0.1:13390"))
-    host, sep, port_s = upstream.rpartition(":")
-    try:
-        up_port = int(port_s)
-    except ValueError:
-        raise ValueError("upstream must be host:port")
-    if not sep or not host or not 1 <= up_port <= 65535:
-        raise ValueError("upstream must be host:port with a valid port")
-    cfg["upstream"] = "%s:%d" % (host, up_port)
+    cfg["upstream"] = _check_hostport(cfg.get("upstream", "127.0.0.1:13390"), "upstream")
+    if cfg.get("upstream_reencode"):
+        cfg["upstream_reencode"] = _check_hostport(cfg["upstream_reencode"], "upstream_reencode")
     if cfg.get("mode", "learning") not in ("learning", "enforce"):
         raise ValueError("mode must be 'learning' or 'enforce'")
     if cfg.get("route", "direct") not in ("direct", "reencode"):
         raise ValueError("route must be 'direct' (transparent passthrough) or 'reencode' (FreeRDP proxy decode/re-encode)")
     return cfg
+
+
+def _check_hostport(value, name):
+    host, sep, port_s = str(value).rpartition(":")
+    try:
+        up_port = int(port_s)
+    except ValueError:
+        raise ValueError("%s must be host:port" % name)
+    if not sep or not host or not 1 <= up_port <= 65535:
+        raise ValueError("%s must be host:port with a valid port" % name)
+    return "%s:%d" % (host, up_port)
+
+
+def upstream_for_route(cfg):
+    """Return the upstream for the configured graphics route.
+
+    direct   -> cfg["upstream"] (FreeRDP proxy with GFX passthrough)
+    reencode -> cfg["upstream_reencode"] if set, else cfg["upstream"]
+                (operator has switched the shared proxy to GFX=false)
+    """
+    route = cfg.get("route", "direct")
+    if route == "reencode":
+        return cfg.get("upstream_reencode") or cfg.get("upstream", "127.0.0.1:13390")
+    return cfg.get("upstream", "127.0.0.1:13390")
 
 
 def load_config(path=None):
@@ -1084,7 +1102,7 @@ async def whitelist_flow(reader, writer, cfg, src, username, domain,
 
 async def relay_upstream(cfg, src):
     """Open the relay upstream leg: X.224 CR (HYBRID) -> CC -> TLS client."""
-    upstream = cfg.get("upstream", "127.0.0.1:13389")
+    upstream = upstream_for_route(cfg)
     host, _, port = upstream.rpartition(":")
     if not host:
         host, port = "127.0.0.1", upstream
@@ -1124,7 +1142,8 @@ async def handle_relay(reader, writer, cfg, src, t1_bytes):
         await uw.drain()
         log("relay_t1", src_ip=src, result="forwarded", t1_len=len(t1_bytes))
         route = "reencode" if cfg.get("route", "direct") == "reencode" else "passthrough"
-        log("splice", src_ip=src, result="ok", mode=route, route=route)
+        log("splice", src_ip=src, result="ok", mode=route, route=route,
+            upstream=upstream_for_route(cfg))
         if route == "reencode":
             # The gate transport stays byte-transparent; the requested graphics
             # route is selected on the backend FreeRDP proxy (GFX/channel

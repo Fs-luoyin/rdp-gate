@@ -107,17 +107,20 @@ cd tests && python3 test_gate_v2.py        # 需要 tests/ 下的测试证书（
 
 - **NTLM TYPE1 指纹**：门从第一个 NTLM TYPE1 检查 `NEGOTIATE_VERSION` 标志（`0x02000000`）。
   - 无 version 标志（常见 32 字节裸 TYPE1）→ 扫描器诱捕/学习模式 `reject`，不连后端。
-  - 带 version 标志（实测有 36 字节、40 字节 TYPE1，典型 mstsc/Windows App 为 40 字节）→ 真实客户端，转发到 `upstream`。
+  - 带 version 标志（典型 mstsc/Windows App 为 40 字节）→ 真实客户端，转发到 `upstream`。
   - 判据按标志位，不把长度当唯一硬判据。
+  - 长度复核：日志中可完整判定的样本只有 32 字节（无 version）和 40 字节（带 version）；“36 字节”旧说法未找到原始样本，**在文档中列为待复核**，不当作已确认发现。
 - **两条路线可配**（`config.json` 的 `route`）：
   - `direct`（默认）：FreeRDP proxy 开 GFX + `Microsoft::Windows::RDS::Graphics` passthrough，图形不解码不重编码，低延迟。
-  - `reencode`：后端 proxy 关闭 GFX passthrough，由 FreeRDP 解码后重新编码再发给客户端；兼容性更稳，CPU 更高。
-- 详见 [docs/algorithm-and-routes.md](docs/algorithm-and-routes.md)。
+  - `reencode`：后端 proxy 关闭 GFX（`GFX=false` 并从 `Passthrough` 移除 Graphics），走传统位图更新（解码后重新编码）；兼容性备用，CPU 更高。
+  - 用 `scripts/set_proxy_route.py` 切换后端 `config.ini`；可选 `upstream_reencode` 配第二个 proxy 端点。`reencode` 的 3.35 真机端到端显示**尚未回归验证**。
+- 示例：`examples/config.example.json`（direct）、`examples/config.reencode.example.json`（reencode）；详见 [docs/algorithm-and-routes.md](docs/algorithm-and-routes.md)。
 
 ## FreeRDP 依赖与许可
 
-- FreeRDP 是 **Apache License 2.0**（不是 MIT）；本项目是 MIT，两者兼容。
-- 推荐作为**独立外部依赖**安装（官方 GitHub release / `3.35.0` tag），安装脚本获取并保留其 LICENSE/NOTICE；不要把 FreeRDP 源码直接混入本仓库的 MIT 代码。
+- FreeRDP 是 **Apache License 2.0**（不是 MIT）；本项目是 MIT，两者兼容。来源：<https://github.com/FreeRDP/FreeRDP> / [LICENSE](https://github.com/FreeRDP/FreeRDP/blob/master/LICENSE)。
+- 推荐作为**独立外部依赖**安装，引用官方下载链接（<https://github.com/FreeRDP/FreeRDP/releases> 或 `3.35.0` tag），固定版本并校验哈希；安装脚本/安装包保留其 LICENSE/NOTICE。
+- 直接打包 FreeRDP 二进制/源码进安装包虽然可行，但必须随包附 Apache-2.0 许可证、NOTICE、版本/修改说明与源码获取方式；本项目生产用 3.35.0 有本地补丁，需一并发布补丁集。
 - 若制作一体安装包，须同时带上 FreeRDP 许可证、版本与源码获取说明。
 
 ## 文档
