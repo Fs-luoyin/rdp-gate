@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Example frpc snippet for the hinas -> VPS tunnel (keep credentials in your existing frpc.toml).
+[[proxies]]
+name = "rdp-proxy-13390"
+type = "tcp"
+localIP = "127.0.0.1"
+localPort = 3390          # freerdp-proxy SSL port on hinas
+remotePort = 13390        # VPS port that gate.py's upstream points to

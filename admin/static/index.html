@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RDP 账号门 · 控制台</title>
+<style>
+/* ---- 设计参考 shadcn/ui + Vercel dashboard：中性 zinc 色系，单一强调色 ---- */
+:root{
+  --bg:#fafafa; --fg:#18181b; --muted:#71717a; --muted-fg:#52525b;
+  --card:#ffffff; --border:#e4e4e7; --border-strong:#d4d4d8;
+  --accent:#2563eb; --accent-fg:#1d4ed8;
+  --red:#dc2626; --red-bg:#fef2f2; --green:#16a34a; --green-bg:#f0fdf4;
+  --amber:#d97706; --amber-bg:#fffbeb;
+  --radius:10px;
+}
+*{box-sizing:border-box;margin:0}
+html{-webkit-font-smoothing:antialiased}
+body{background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;font-size:14px;line-height:1.6}
+.mono{font-family:ui-monospace,"SF Mono",Consolas,monospace;font-variant-numeric:tabular-nums}
+
+/* ---- header ---- */
+header{position:sticky;top:0;z-index:40;background:rgba(250,250,250,.85);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}
+.hwrap{max-width:1200px;margin:0 auto;padding:0 24px;height:56px;display:flex;align-items:center;gap:12px}
+.logo{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:600;letter-spacing:-.01em}
+.logo .mark{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,#18181b,#3f3f46);display:grid;place-items:center;color:#fff;font-size:11px;font-weight:700}
+.tag{font-size:11px;font-weight:500;color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:1px 9px;background:var(--card)}
+.sp{flex:1}
+.hbtn{height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--border);background:var(--card);font-size:13px;font-weight:500;color:var(--fg);cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all .12s}
+.hbtn:hover{background:#f4f4f5;border-color:var(--border-strong)}
+.hbtn.dark{background:#18181b;color:#fafafa;border-color:#18181b}
+.hbtn.dark:hover{background:#27272a}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:transparent;padding:6px 13px;font-size:12.5px;font-weight:500;color:var(--muted);cursor:pointer;transition:all .12s}
+.seg button.on{background:#18181b;color:#fafafa}
+.seg button:not(.on):hover{color:var(--fg)}
+input.pw{height:32px;width:140px;padding:0 10px;border:1px solid var(--border);border-radius:8px;font-size:13px;background:var(--card);outline:none;transition:border .12s}
+input.pw:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.dot{width:7px;height:7px;border-radius:99px;background:var(--green);box-shadow:0 0 0 3px rgba(22,163,74,.15)}
+.dot.off{background:var(--red);box-shadow:0 0 0 3px rgba(220,38,38,.15)}
+
+/* ---- layout ---- */
+main{max-width:1200px;margin:0 auto;padding:22px 24px 40px}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+.card{grid-column:span 12;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.card.s6{grid-column:span 6}.card.s4{grid-column:span 4}.card.s7{grid-column:span 7}.card.s8{grid-column:span 8}
+.chead{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 0}
+.chead h2{font-size:13.5px;font-weight:600;letter-spacing:-.01em}
+.chead .sub{font-size:12px;color:var(--muted)}
+.cbody{padding:14px 18px 16px}
+@media(max-width:900px){.card.s6,.card.s4,.card.s7,.card.s8{grid-column:span 12}}
+
+/* ---- KPI ---- */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.kpi .lbl{font-size:12px;font-weight:500;color:var(--muted);margin-bottom:6px}
+.kpi .val{font-size:28px;font-weight:700;letter-spacing:-.03em;line-height:1}
+.kpi .val.red{color:var(--red)}.kpi .val.green{color:var(--green)}.kpi .val.blue{color:var(--accent)}
+.kpi .hint{font-size:11.5px;color:var(--muted);margin-top:7px}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}}
+
+/* ---- chart ---- */
+.chart{display:flex;align-items:flex-end;gap:4px;height:110px;margin-top:4px;overflow-x:auto}
+.chart .bar{flex:0 0 auto;width:26px;height:100%;background:#f4f4f5;border-radius:3px;position:relative;transition:background .12s;cursor:default}
+.chart .bar.wide{width:44px}
+.chart .axis{display:flex;gap:4px;margin-top:6px;font-size:10px;color:var(--muted);font-family:ui-monospace,monospace}
+.chart .axis span{flex:0 0 auto;width:26px;text-align:center;overflow:hidden}
+.chart .bar:hover{background:#e4e4e7}
+.chart .bar i{position:absolute;left:0;right:0;bottom:0;background:#a1a1aa;border-radius:3px;display:block;min-height:3px}
+.chart .bar:hover i{background:var(--red)}
+.tip{position:fixed;background:#18181b;color:#fafafa;font-size:11px;padding:5px 9px;border-radius:6px;pointer-events:none;z-index:60;display:none;white-space:nowrap}
+
+/* ---- table ---- */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-size:11px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding:0 8px 8px;border-bottom:1px solid var(--border)}
+td{padding:9px 8px;border-bottom:1px solid var(--border)}
+tr:last-child td{border-bottom:0}
+tr:hover td{background:#fafafa}
+td.r{text-align:right}
+.meter{width:100%;height:4px;background:var(--border);border-radius:2px;overflow:hidden}
+.meter i{display:block;height:100%;background:#a1a1aa;border-radius:2px}
+tr:first-child .meter i{background:var(--fg)}
+
+/* ---- status ---- */
+.stat{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)}
+.stat:last-child{border-bottom:0}
+.stat .name{font-size:13px;font-weight:500;display:flex;align-items:center;gap:8px}
+.stat .desc{font-size:11.5px;color:var(--muted);margin-top:1px}
+.stat .name code{font-size:11px;background:#f4f4f5;padding:1px 6px;border-radius:4px}
+.sdot{width:8px;height:8px;border-radius:99px;flex-shrink:0}
+.sdot.g{background:var(--green)}.sdot.r{background:var(--red)}.sdot.a{background:var(--amber)}
+.sval{font-size:12px;font-weight:500;color:var(--muted)}
+
+/* ---- events ---- */
+.ev{max-height:340px;overflow-y:auto;font-size:12px}
+.evrow{display:flex;gap:10px;padding:5px 2px;border-bottom:1px solid #f4f4f5;align-items:baseline}
+.evrow:hover{background:#fafafa}
+.evrow .t{color:var(--muted);flex-shrink:0;font-size:11px}
+.evrow .body{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
+.chip{font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:5px;letter-spacing:.02em}
+.chip.reject{background:var(--red-bg);color:var(--red)}
+.chip.hit{background:var(--green-bg);color:var(--green)}
+.chip.other{background:#f4f4f5;color:var(--muted)}
+.chip.warn{background:var(--amber-bg);color:var(--amber)}
+.k{color:var(--muted);font-size:11px}
+.v{color:var(--fg)}
+
+/* ---- actions ---- */
+.btn{height:34px;padding:0 15px;border-radius:8px;border:1px solid var(--border);background:var(--card);font-size:13px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:7px;transition:all .12s;color:var(--fg)}
+.btn:hover{background:#f4f4f5;border-color:var(--border-strong)}
+.btn.danger{color:var(--red);border-color:#fecaca}
+.btn.danger:hover{background:var(--red-bg)}
+.wl{display:inline-flex;align-items:center;gap:6px;background:#f4f4f5;border:1px solid var(--border);border-radius:999px;padding:3px 12px;font-size:12.5px;font-weight:500}
+.wl button{border:0;background:transparent;cursor:pointer;color:var(--muted);font-size:14px;line-height:1;padding:0 0 0 2px}
+.wl button:hover{color:var(--red)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input.user{height:34px;width:230px;padding:0 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;outline:none}
+input.user:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.note{font-size:11.5px;color:var(--muted)}
+footer{max-width:1200px;margin:0 auto;padding:0 24px 32px;font-size:12px;color:var(--muted);display:flex;justify-content:space-between}
+.empty{color:var(--muted);font-size:12.5px;padding:14px 0;text-align:center}
+.toast{position:fixed;right:20px;bottom:20px;background:#18181b;color:#fafafa;padding:10px 16px;border-radius:10px;font-size:13px;z-index:80;display:none;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+</style>
+</head>
+<body>
+
+<header><div class="hwrap">
+  <div class="logo"><div class="mark">门</div>RDP 账号门 <span class="tag">内网控制台</span></div>
+  <div class="sp"></div>
+  <div class="seg" id="seg">
+    <button data-h="1">1h</button><button data-h="6">6h</button><button data-h="24" class="on">24h</button><button data-h="72">3d</button><button data-h="168">7d</button>
+  </div>
+  <button class="hbtn" id="btnRefresh">↻ 刷新</button>
+  <input class="pw" id="tok" type="password" placeholder="管理口令…" title="输入后可执行操作">
+  <div class="dot" id="liveDot"></div>
+</div></header>
+
+<main>
+  <!-- KPI -->
+  <div class="kpis">
+    <div class="kpi"><div class="lbl">拦截的爆破 / 扫描</div><div class="val red mono" id="kReject">—</div><div class="hint" id="kRejectHint"></div></div>
+    <div class="kpi"><div class="lbl">你的连接（白名单命中）</div><div class="val green mono" id="kWL">—</div><div class="hint" id="kWLHint"></div></div>
+    <div class="kpi"><div class="lbl">攻击来源 IP</div><div class="val blue mono" id="kIPs">—</div><div class="hint" id="kIPsHint"></div></div>
+    <div class="kpi"><div class="lbl">窗口内日志事件</div><div class="val mono" id="kLines">—</div><div class="hint" id="kLinesHint"></div></div>
+  </div>
+
+  <!-- chart -->
+  <div class="card"><div class="chead"><h2>拦截趋势</h2><span class="sub" id="genAt"></span></div>
+    <div class="cbody"><div class="chart" id="chart"></div><div class="note" id="chartNote" style="margin-top:8px"></div></div>
+  </div>
+
+  <div style="height:16px"></div>
+  <div class="grid">
+    <!-- top ips -->
+    <div class="card s6"><div class="chead"><h2>攻击来源 Top IP</h2><span class="sub">窗口内</span></div>
+      <div class="cbody" id="topIPs"></div></div>
+    <!-- top users -->
+    <div class="card s6"><div class="chead"><h2>被尝试的用户名 Top</h2><span class="sub">窗口内</span></div>
+      <div class="cbody" id="topUsers"></div></div>
+
+    <!-- events -->
+    <div class="card s7"><div class="chead"><h2>最近事件</h2><span class="sub">最新在上</span></div>
+      <div class="cbody"><div class="ev mono" id="ev"></div></div></div>
+
+    <!-- status -->
+    <div class="card s4"><div class="chead"><h2>服务状态</h2><span class="sub" id="now"></span></div>
+      <div class="cbody" id="stBody"></div></div>
+
+    <!-- actions -->
+    <div class="card s8"><div class="chead"><h2>操作</h2><span class="sub">需要口令</span></div>
+      <div class="cbody">
+        <div class="row" style="margin-bottom:12px">
+          <button class="btn" onclick="act('restart_proxy')">⟳ 重启 freerdp-proxy</button>
+          <button class="btn" onclick="act('restart_gate')">⟳ 重启 VPS 门</button>
+          <span class="note">重启会断开当前远程会话几秒，客户端会自动重连</span>
+        </div>
+        <div class="row" style="margin-bottom:8px">
+          <span style="font-size:13px;font-weight:600">白名单</span>
+          <span id="wlList" class="note">口令后可见</span>
+        </div>
+        <div class="row">
+          <input class="user" id="wlUser" placeholder="用户名（邮箱）">
+          <button class="btn" onclick="wl('add')">＋ 加入</button>
+          <button class="btn" onclick="wl('remove')">－ 移除</button>
+        </div>
+      </div></div>
+  </div>
+</main>
+
+<footer><span>数据源：VPS 门日志（经 SSH 汇总）· hinas 本机状态 · 30 秒自动刷新</span><span id="authed"></span></footer>
+<div class="tip" id="tip"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let HOURS=24, timer=null;
+
+async function api(p,o){const r=await fetch(p,o);return r.json()}
+
+const fmtN=n=>n>=10000?(n/1000).toFixed(1)+'k':n;
+const fmtT=s=>s>=86400?Math.round(s/86400)+' 天':s>=3600?Math.round(s/3600)+' 小时':Math.round(s)+' 分钟';
+
+function render(st){
+  const v=st.verdicts||{};
+  $('kReject').textContent=fmtN(v.reject??0);
+  $('kRejectHint').textContent='全部 verdict：'+Object.entries(v).map(([k,n])=>k+' '+n).join(' · ')||'—';
+  const wlh=st.whitelist_ips||[];
+  $('kWL').textContent=fmtN(st.whitelist_hits??0);
+  $('kWLHint').textContent=wlh.length?'来自：'+wlh.map(x=>x[0]).join(', '):'窗口内无你的连接';
+  $('kIPs').textContent=fmtN(st.distinct_src_ips??0);
+  const top=st.top_src_ips||[];
+  $('kIPsHint').textContent=top.length?'最猛：'+top[0][0]+'（'+fmtN(top[0][1])+' 次）':'—';
+  $('kLines').textContent=fmtN(st.total_lines_in_window??0);
+  $('kLinesHint').textContent='日志范围 '+((st.log_first_ts||'').slice(5,16))+' → '+((st.log_last_ts||'').slice(5,16));
+  $('genAt').textContent='生成于 '+(st.generated_at||'');
+
+  // chart
+  const ph=st.per_hour||[];const ch=$('chart');ch.innerHTML='';
+  const oldA=ch.parentElement.querySelector('.axis'); if(oldA) oldA.remove();
+  if(ph.length){
+    const mx=Math.max(1,...ph.map(x=>x[1]));
+    const bars=[],ax=[];
+    ph.forEach(([h,n])=>{
+      const b=document.createElement('div');b.className='bar';
+      b.innerHTML='<i style="height:'+Math.max(2,Math.round(n/mx*100))+'%"></i>';
+      b.title=h.slice(5).replace('T',' ')+' 时 · 拦截 '+n+' 次';
+      b.onmousemove=e=>{const t=$('tip');t.style.display='block';t.textContent=b.title;t.style.left=e.clientX+12+'px';t.style.top=e.clientY-28+'px'};
+      b.onmouseleave=()=>$('tip').style.display='none';
+      ch.appendChild(b);bars.push(b);
+      const s=document.createElement('span');s.textContent=h.slice(11,13);ax.push(s);
+    });
+    const A=document.createElement('div');A.className='axis';
+    const step=Math.max(1,Math.ceil(ph.length/12));
+    ax.forEach((s,i)=>{ const sp=document.createElement('span');
+      sp.innerHTML=(i%step===0)?s.textContent:'&nbsp;';
+      sp.style.width='26px'; A.appendChild(sp); });
+    ch.parentElement.appendChild(A);
+    $('chartNote').textContent='每小时拦截数（最高 '+mx+' 次/时，悬停查看）';
+  }else{$('chartNote').textContent='窗口内无记录';ch.innerHTML='<div class="empty" style="flex:1">这段时间很安静</div>'}
+
+  // tables
+  const mx2=Math.max(1,...(top.length?top.map(x=>x[1]):[1]));
+  $('topIPs').innerHTML=top.length?'<table><thead><tr><th>IP</th><th class="r">次数</th><th style="width:38%"></th></tr></thead><tbody>'+
+    top.slice(0,10).map(([ip,n])=>'<tr><td class="mono">'+esc(ip)+'</td><td class="r mono">'+n.toLocaleString()+'</td><td><div class="meter"><i style="width:'+Math.round(n/mx2*100)+'%"></i></div></td></tr>').join('')+'</tbody></table>':'<div class="empty">无</div>';
+  const tu=st.top_usernames||[];const mx3=Math.max(1,...(tu.length?tu.map(x=>x[1]):[1]));
+  $('topUsers').innerHTML=tu.length?'<table><thead><tr><th>用户名</th><th class="r">次数</th><th style="width:38%"></th></tr></thead><tbody>'+
+    tu.slice(0,10).map(([u,n])=>'<tr><td class="mono">'+esc(u)+'</td><td class="r mono">'+n.toLocaleString()+'</td><td><div class="meter"><i style="width:'+Math.round(n/mx3*100)+'%"></i></div></td></tr>').join('')+'</tbody></table>':'<div class="empty">无</div>';
+
+  // events
+  const evs=(st.recent||[]).slice().reverse();
+  $('ev').innerHTML=evs.length?evs.map(e=>{
+    const isR=e.verdict==='reject',isW=e.whitelist_hit,isF=e.event==='fatal';
+    const chip=isR?'<span class="chip reject">reject</span>':isW?'<span class="chip hit">你</span>':isF?'<span class="chip warn">fatal</span>':'<span class="chip other">'+esc(e.event)+'</span>';
+    let s='<span class="k">'+(e.username?('user='+(e.username==='ADMINISTRATOR'?'<b>'+esc(e.username)+'</b>':esc(e.username))):'')+(e.src_ip?(' ip='+esc(e.src_ip)):'')+'</span>';
+    if(e.result)s+='<span class="k">result=</span><span class="v">'+esc(e.result)+'</span>';
+    if(e.verdict&&!isR&&!isW)s+='<span class="k">verdict=</span><span class="v">'+esc(e.verdict)+'</span>';
+    if(e.client_to_pc!=null)s+='<span class="k">c2pc=</span><span class="v">'+e.client_to_pc+'B</span>';
+    return '<div class="evrow"><span class="t">'+(e.ts||'').slice(11,19)+'</span><span class="body">'+chip+s+'</span></div>';
+  }).join(''):'<div class="empty">无事件</div>';
+}
+
+async function renderStatus(){
+  const q=TOK()?'?token='+encodeURIComponent(TOK()):'';
+  let st;try{st=await api('/api/status'+q)}catch(e){$('liveDot').className='dot off';return}
+  $('liveDot').className=st.ok?'dot':'dot off';
+  $('now').textContent=new Date().toLocaleTimeString('zh-CN',{hour12:false});
+  const hv=st.hinas||{},vp=st.vps||{};
+  const sd=x=>x==='active'?'g':(x==='inactive'||x==='failed'?'r':'a');
+  let rows='';
+  for(const[svc,desc]of[['freerdp-proxy','RDP 代理 · 3.35 补丁版'],['frpc','frp 隧道客户端'],['credengine','密码引擎（已不参与连接）']])
+    rows+='<div class="stat"><div><div class="name"><span class="sdot '+sd(hv[svc])+'"></span>'+svc+'</div><div class="desc">'+desc+'</div></div><span class="sval">'+esc(hv[svc]||'?')+'</span></div>';
+  if(hv.sam_users)rows+='<div class="stat"><div><div class="name">SAM 白名单用户</div><div class="desc">凭据校验名册（仅玩客云）</div></div><span class="sval mono">'+hv.sam_users.map(esc).join(', ')+'</span></div>';
+  if(vp.reachable){
+    rows+='<div class="stat"><div><div class="name"><span class="sdot '+sd(vp['rdp-gate'])+'"></span>VPS · rdp-gate</div><div class="desc">对外 3389 入口</div></div><span class="sval">'+esc(vp['rdp-gate'])+'</span></div>';
+    rows+='<div class="stat"><div><div class="name">VPS 监听</div><div class="desc mono">'+esc(vp.listening||'')+'</div></div><span class="sval"></span></div>';
+  }else rows+='<div class="stat"><div class="name"><span class="sdot r"></span>VPS SSH 不可达</div><span class="sval">'+esc((vp.err||'').slice(0,60))+'</span></div>';
+  $('stBody').innerHTML=rows;
+  const wl=st.whitelist;
+  if(wl&&wl.ok){
+    $('wlList').innerHTML=(wl.whitelist||[]).map(u=>'<span class="wl">'+esc(u)+(TOK()?'<button onclick="rmWl(\''+esc(u)+'\')">×</button>':'')+'</span>').join(' ')||'<span class="note">（空）</span>';
+  }
+  $('authed').textContent=TOK()?'✓ 已授权操作':'未填口令 · 只读模式';
+}
+const TOK=()=>$('tok').value.trim();
+function toast(msg){const t=$('toast');t.textContent=msg;t.style.display='block';setTimeout(()=>t.style.display='none',2500)}
+async function act(action,extra={}){
+  const r=await api('/api/action',{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Token':TOK()},body:JSON.stringify(Object.assign({action},extra))});
+  toast(r.ok?'✓ '+action+' 完成':'✗ '+(r.error||r.err||r.out||'失败'));refresh();
+}
+async function wl(op){const u=$('wlUser').value.trim();if(!u)return toast('请输入用户名');await act(op==='add'?'whitelist_add':'whitelist_remove',{username:u});$('wlUser').value=''}
+async function rmWl(u){await act('whitelist_remove',{username:u})}
+async function refresh(){
+  try{const st=await api('/api/stats?hours='+HOURS+'&events=60');if(st.ok)render(st);else toast('stats 失败: '+(st.error||''))}catch(e){toast('请求失败')}
+  renderStatus();
+}
+$('seg').onclick=e=>{if(e.target.dataset.h){HOURS=+e.target.dataset.h;[...$('seg').children].forEach(b=>b.classList.toggle('on',b===e.target));refresh()}};
+$('btnRefresh').onclick=refresh;
+$('tok').onchange=()=>{refresh()};
+refresh();timer=setInterval(refresh,30000);
+</script>
+</body></html>

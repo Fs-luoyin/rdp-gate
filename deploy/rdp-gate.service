@@ -1,0 +1,16 @@
+[Unit]
+Description=RDP Account Gate (RDP edge guard)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/rdp-gate
+ExecStart=/usr/bin/python3 /opt/rdp-gate/src/gate.py --config /opt/rdp-gate/config.json
+Restart=always
+RestartSec=3
+# Runs as root in the original deployment so it can read cert/keys under /opt.
+# Prefer a dedicated unprivileged user and an unprivileged port in new deployments.
+User=root
+
+[Install]
+WantedBy=multi-user.target
