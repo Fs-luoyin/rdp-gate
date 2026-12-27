@@ -112,4 +112,4 @@ cd tests && python3 test_gate_v2.py        # 需要 tests/ 下的测试证书（
 
 ## License
 
-待定（尚未选择开源许可证）。公开仓库前请确认许可证与第三方 FreeRDP 依赖的兼容性。
+MIT License — 详见仓库根目录的 [LICENSE](LICENSE)。
